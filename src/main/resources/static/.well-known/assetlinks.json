@@ -3,9 +3,9 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "com.sandeep.chatapp",
+      "package_name": "com.onrender.chatapp_sbf6.twa",
       "sha256_cert_fingerprints": [
-        "6C:BF:CC:8B:6E:4C:CB:AF:99:39:36:99:35:5A:10:EB:94:15:4F:1F:AB:38:26:A4:E9:56:C0:58:12:86:90:B0"
+        "57:85:A6:28:7C:F3:DF:44:3C:82:E0:3C:BB:D7:0C:1A:20:C5:3A:A7:75:EC:D9:4B:74:37:FE:21:17:D4:20:FA"
       ]
     }
   }
