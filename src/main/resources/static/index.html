@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <title>Chat Rooms</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#2563eb">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
@@ -102,7 +102,11 @@
             padding: 3px 10px; font-size: 13px; font-weight: 700; letter-spacing: 1.5px;
             color: var(--primary); cursor: pointer; margin-top: 3px;
         }
-        .online-badge { font-size: 12px; color: var(--muted); white-space: nowrap; }
+        .online-badge {
+            font-size: 12px; color: var(--muted); white-space: nowrap;
+            cursor: pointer; padding: 4px 8px; border-radius: 12px;
+        }
+        .online-badge:hover { background: var(--surface2); }
         .online-badge .dot { color: var(--online); }
         .btn-leave {
             padding: 7px 14px; border: 1px solid var(--border); border-radius: 8px;
@@ -132,6 +136,14 @@
             width: 185px; flex-shrink: 0; background: var(--surface);
             border-right: 1px solid var(--border); padding: 14px 12px;
             overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+        }
+        /* Mobile dropdown overlay for online users */
+        .sidebar.mobile-open {
+            display: flex !important;
+            position: fixed; top: 58px; right: 12px; z-index: 600;
+            width: 210px; max-height: 55vh;
+            border: 1px solid var(--border); border-radius: 12px;
+            box-shadow: 0 10px 28px var(--shadow);
         }
         .sidebar-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin-bottom: 4px; }
         .user-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; }
@@ -241,6 +253,7 @@
             .sidebar { display: none; }
             .msg { max-width: 85%; }
             .card { padding: 28px 20px; }
+            .input-bar input { font-size: 16px; }
         }
     </style>
 </head>
@@ -255,7 +268,7 @@
         <h1>Chat Rooms</h1>
         <p class="subtitle">No sign-up. Share the room ID to invite people.</p>
         <input class="field" id="username" type="text" placeholder="Your name" maxlength="24" autocomplete="off">
-        <button class="btn btn-primary" id="create-btn"><i class="fas fa-plus"></i>&nbsp; Create New Room</button>
+        <button class="btn btn-primary" id="create-btn"><i class="fas fa-plus"></i>  Create New Room</button>
         <div class="divider">or join an existing room</div>
         <div class="join-row">
             <input class="field" id="rid-input" type="text" placeholder="Room ID  (e.g. A3X7K2)" maxlength="6" autocomplete="off" style="text-transform:uppercase">
@@ -274,7 +287,7 @@
                 <span id="room-id-display"></span>
             </div>
         </div>
-        <span class="online-badge"><span class="dot">&#x25CF;</span>&nbsp;<span id="online-count">0</span> online</span>
+        <span class="online-badge" title="Tap to view online users"><span class="dot">●</span> <span id="online-count">0</span> online</span>
 
         <div class="share-wrap">
             <button class="btn-leave" id="share-btn" type="button" title="Share room code">
@@ -291,7 +304,7 @@
                     <i class="fas fa-comment-sms" style="color:var(--primary);"></i> Text Message (SMS)
                 </a>
                 <button class="share-item" id="share-instagram" type="button">
-                    <i class="fab fa-instagram" style="color:#E1306C;"></i> Instagram (Copy &amp; Open)
+                    <i class="fab fa-instagram" style="color:#E1306C;"></i> Instagram (Copy & Open)
                 </button>
                 <button class="share-item" id="share-code" type="button">
                     <i class="fas fa-key" style="color:var(--muted);"></i> Copy Room Code
@@ -323,7 +336,7 @@
 
             <div class="reply-bar" id="reply-bar">
                 <span id="reply-preview"></span>
-                <button type="button" id="cancel-reply" title="Cancel reply">&times;</button>
+                <button type="button" id="cancel-reply" title="Cancel reply">×</button>
             </div>
 
             <div class="input-bar">
@@ -498,7 +511,7 @@
         currentUsers = []; activeOnPage = []; latestSeenMap = {};
         sentMsgEls.clear(); sentSeenSent.clear(); typingTimers.clear();
         clearReply();
-         renderBitmojiCorner();
+        renderBitmojiCorner();
         renderTypingBar();
         document.getElementById('room-id-display').textContent = rid;
         document.getElementById('chat-box').innerHTML = '';
@@ -506,6 +519,7 @@
         document.getElementById('online-count').textContent = '0';
         document.getElementById('lobby').style.display = 'none';
         document.getElementById('chat-app').style.display = 'flex';
+        syncViewportHeight();
         connect(rid, username);
     }
 
@@ -513,6 +527,7 @@
         disconnect();
         roomId = null; me = null; activeOnPage = [];
         renderBitmojiCorner();
+        document.querySelector('.sidebar').classList.remove('mobile-open');
         document.getElementById('chat-app').style.display = 'none';
         document.getElementById('lobby').style.display = 'flex';
     });
@@ -751,7 +766,6 @@
 
     document.addEventListener('click', (e) => {
         if (!shareMenu.contains(e.target) && e.target !== shareBtn) {
-            shareMenu.classList.remove('remove');
             shareMenu.classList.remove('open');
         }
     });
@@ -774,6 +788,38 @@
         setShareStatus('Copied — paste in IG DM');
         window.open('https://www.instagram.com/', '_blank', 'noopener');
     });
+
+    // Toggle online users dropdown when tapping "X online" on mobile
+    const onlineBadge = document.querySelector('.online-badge');
+    const sidebarEl   = document.querySelector('.sidebar');
+
+    onlineBadge.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (window.innerWidth <= 560) {
+            sidebarEl.classList.toggle('mobile-open');
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!sidebarEl.contains(e.target) && !onlineBadge.contains(e.target)) {
+            sidebarEl.classList.remove('mobile-open');
+        }
+    });
+
+    // Smooth keyboard resize for Android Chrome / PWA
+    function syncViewportHeight() {
+        const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        document.body.style.height = h + 'px';
+        const chatApp = document.getElementById('chat-app');
+        if (chatApp) chatApp.style.height = h + 'px';
+        const box = document.getElementById('chat-box');
+        if (box) box.scrollTop = box.scrollHeight;
+    }
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportHeight);
+    }
+    window.addEventListener('resize', syncViewportHeight);
+    syncViewportHeight();
 
     // Auto-fill Room ID if opened via ?room=CODE
     (function prefillRoomFromUrl() {
