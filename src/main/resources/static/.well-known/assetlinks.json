@@ -3,9 +3,9 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "com.onrender.chatapp.twa",
+      "package_name": "com.onrender.chatapp_sbf6.twa",
       "sha256_cert_fingerprints": [
-        "YOUR_SHA256_FINGERPRINT_HERE"
+        "PASTE_YOUR_REAL_SHA256_HERE"
       ]
     }
   }
