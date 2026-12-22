@@ -3,6 +3,8 @@
 <head>
     <title>Chat Rooms</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#2563eb">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <style>
         :root {
@@ -108,6 +110,23 @@
         }
         .btn-leave:hover { border-color: var(--danger); color: var(--danger); }
 
+        /* Share Menu */
+        .share-wrap { position: relative; flex-shrink: 0; }
+        .share-menu {
+            display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 500;
+            min-width: 195px; background: var(--surface); border: 1px solid var(--border);
+            border-radius: 12px; box-shadow: 0 10px 28px var(--shadow); padding: 6px;
+        }
+        .share-menu.open { display: flex; flex-direction: column; gap: 2px; }
+        .share-item {
+            display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px;
+            border: none; border-radius: 8px; background: none; color: var(--text);
+            font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; text-decoration: none;
+        }
+        .share-item:hover { background: var(--surface2); }
+        .share-item i { width: 16px; text-align: center; }
+        .share-note { padding: 5px 12px 3px; font-size: 11px; color: var(--muted); text-align: center; font-weight: 600; }
+
         .chat-body { flex: 1; display: flex; overflow: hidden; }
         .sidebar {
             width: 185px; flex-shrink: 0; background: var(--surface);
@@ -122,27 +141,22 @@
 
         .messages-wrap { position: relative; flex: 1; display: flex; flex-direction: column; overflow: hidden; }
 
-        /* Snapchat-style floating Bitmoji/avatar in left corner while on chat page */
+        /* Snapchat-style floating Bitmoji chip in left corner */
         .bitmoji-corner {
             position: absolute; top: 10px; left: 12px; z-index: 20;
-            display: flex; align-items: center; gap: 6px;
-            pointer-events: none;
+            display: flex; align-items: center; gap: 6px; pointer-events: none;
         }
         .bitmoji-chip {
             display: inline-flex; align-items: center; gap: 6px;
-            padding: 4px 10px 4px 4px;
-            border-radius: 999px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            box-shadow: 0 4px 14px var(--shadow);
-            font-size: 12px; font-weight: 600;
+            padding: 4px 10px 4px 4px; border-radius: 999px;
+            background: var(--surface); border: 1px solid var(--border);
+            box-shadow: 0 4px 14px var(--shadow); font-size: 12px; font-weight: 600;
             animation: popIn .18s ease-out;
         }
         .bitmoji-avatar {
             width: 28px; height: 28px; border-radius: 50%;
             display: flex; align-items: center; justify-content: center;
-            font-size: 16px; background: var(--surface2);
-            border: 2px solid var(--online);
+            font-size: 16px; background: var(--surface2); border: 2px solid var(--online);
         }
         @keyframes popIn {
             from { transform: scale(0.75); opacity: 0; }
@@ -241,7 +255,7 @@
         <h1>Chat Rooms</h1>
         <p class="subtitle">No sign-up. Share the room ID to invite people.</p>
         <input class="field" id="username" type="text" placeholder="Your name" maxlength="24" autocomplete="off">
-        <button class="btn btn-primary" id="create-btn"><i class="fas fa-plus"></i>  Create New Room</button>
+        <button class="btn btn-primary" id="create-btn"><i class="fas fa-plus"></i>&nbsp; Create New Room</button>
         <div class="divider">or join an existing room</div>
         <div class="join-row">
             <input class="field" id="rid-input" type="text" placeholder="Room ID  (e.g. A3X7K2)" maxlength="6" autocomplete="off" style="text-transform:uppercase">
@@ -260,7 +274,35 @@
                 <span id="room-id-display"></span>
             </div>
         </div>
-        <span class="online-badge"><span class="dot">●</span> <span id="online-count">0</span> online</span>
+        <span class="online-badge"><span class="dot">&#x25CF;</span>&nbsp;<span id="online-count">0</span> online</span>
+
+        <div class="share-wrap">
+            <button class="btn-leave" id="share-btn" type="button" title="Share room code">
+                <i class="fas fa-share-alt"></i> Share
+            </button>
+            <div class="share-menu" id="share-menu" role="menu">
+                <a class="share-item" id="share-whatsapp" target="_blank" rel="noopener">
+                    <i class="fab fa-whatsapp" style="color:#25D366;"></i> WhatsApp
+                </a>
+                <a class="share-item" id="share-telegram" target="_blank" rel="noopener">
+                    <i class="fab fa-telegram-plane" style="color:#26A5E4;"></i> Telegram
+                </a>
+                <a class="share-item" id="share-sms">
+                    <i class="fas fa-comment-sms" style="color:var(--primary);"></i> Text Message (SMS)
+                </a>
+                <button class="share-item" id="share-instagram" type="button">
+                    <i class="fab fa-instagram" style="color:#E1306C;"></i> Instagram (Copy &amp; Open)
+                </button>
+                <button class="share-item" id="share-code" type="button">
+                    <i class="fas fa-key" style="color:var(--muted);"></i> Copy Room Code
+                </button>
+                <button class="share-item" id="share-link" type="button">
+                    <i class="fas fa-link" style="color:var(--muted);"></i> Copy Invite Link
+                </button>
+                <div class="share-note" id="share-status"></div>
+            </div>
+        </div>
+
         <button class="btn-leave" id="leave-btn"><i class="fas fa-sign-out-alt"></i> Leave</button>
     </div>
 
@@ -281,7 +323,7 @@
 
             <div class="reply-bar" id="reply-bar">
                 <span id="reply-preview"></span>
-                <button type="button" id="cancel-reply" title="Cancel reply">×</button>
+                <button type="button" id="cancel-reply" title="Cancel reply">&times;</button>
             </div>
 
             <div class="input-bar">
@@ -291,7 +333,6 @@
         </div>
     </div>
 </div>
-
 
 <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1.5.0/dist/sockjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
@@ -457,7 +498,7 @@
         currentUsers = []; activeOnPage = []; latestSeenMap = {};
         sentMsgEls.clear(); sentSeenSent.clear(); typingTimers.clear();
         clearReply();
-        renderBitmojiCorner();
+         renderBitmojiCorner();
         renderTypingBar();
         document.getElementById('room-id-display').textContent = rid;
         document.getElementById('chat-box').innerHTML = '';
@@ -671,6 +712,82 @@
 
     document.getElementById('send-btn').addEventListener('click', sendMessage);
     msgInput.addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
+
+    // Share Menu Behavior
+    const shareBtn   = document.getElementById('share-btn');
+    const shareMenu  = document.getElementById('share-menu');
+    const shareNote  = document.getElementById('share-status');
+
+    function getInvitePayload() {
+        const url = new URL(window.location.href);
+        url.searchParams.set('room', roomId);
+        const link = url.toString();
+        const text = 'Join my Chat Room with code ' + roomId + ': ' + link;
+        return { code: roomId, link, text };
+    }
+
+    function updateShareTargets() {
+        if (!roomId) return;
+        const { link, text } = getInvitePayload();
+        const encText = encodeURIComponent(text);
+        const encUrl  = encodeURIComponent(link);
+
+        document.getElementById('share-whatsapp').href = 'https://wa.me/?text=' + encText;
+        document.getElementById('share-telegram').href = 'https://t.me/share/url?url=' + encUrl + '&text=' + encodeURIComponent('Join my Chat Room (' + roomId + ')');
+        document.getElementById('share-sms').href = 'sms:?body=' + encText;
+    }
+
+    function setShareStatus(msg) {
+        shareNote.textContent = msg;
+        setTimeout(() => { if (shareNote.textContent === msg) shareNote.textContent = ''; }, 1800);
+    }
+
+    shareBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!roomId) return;
+        updateShareTargets();
+        shareMenu.classList.toggle('open');
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!shareMenu.contains(e.target) && e.target !== shareBtn) {
+            shareMenu.classList.remove('remove');
+            shareMenu.classList.remove('open');
+        }
+    });
+
+    document.getElementById('share-code').addEventListener('click', async () => {
+        const { code } = getInvitePayload();
+        await navigator.clipboard.writeText(code);
+        setShareStatus('Code ' + code + ' copied');
+    });
+
+    document.getElementById('share-link').addEventListener('click', async () => {
+        const { link } = getInvitePayload();
+        await navigator.clipboard.writeText(link);
+        setShareStatus('Invite link copied');
+    });
+
+    document.getElementById('share-instagram').addEventListener('click', async () => {
+        const { text } = getInvitePayload();
+        try { await navigator.clipboard.writeText(text); } catch {}
+        setShareStatus('Copied — paste in IG DM');
+        window.open('https://www.instagram.com/', '_blank', 'noopener');
+    });
+
+    // Auto-fill Room ID if opened via ?room=CODE
+    (function prefillRoomFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const sharedRoom = (params.get('room') || '').trim().toUpperCase();
+        if (/^[A-Z0-9]{6}$/.test(sharedRoom)) {
+            ridInput.value = sharedRoom;
+        }
+    })();
+
+    // PWA Service Worker Registration
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
 </script>
 </body>
 </html>
