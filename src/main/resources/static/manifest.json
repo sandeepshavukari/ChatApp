@@ -3,9 +3,10 @@
   "short_name": "ChatRooms",
   "description": "Ephemeral real-time chat rooms with live status, replies, and seen receipts.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0d1117",
-  "theme_color": "#2563eb",
+  "theme_color": "#365c4a",
   "icons": [
     {
       "src": "/icon-192.png",
